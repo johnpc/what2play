@@ -1,0 +1,31 @@
+name: Deploy
+
+# Manual production deploy from GitHub Actions. Needs repo secrets AWS_ACCESS_KEY_ID /
+# AWS_SECRET_ACCESS_KEY (the `personal` profile). Day to day, deploy from the CLI:
+# `npm run deploy:prod`, or connect the repo for native git deploys:
+# `aws amplifygen3 app edit --git https://github.com/johnpc/what2play --git-branch main`.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Latest AWS CLI v2 (has `aws amplifygen3`)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q awscliv2.zip && sudo ./aws/install --update
+          aws --version && aws amplifygen3 help > /dev/null
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-2
+      - name: Deploy to production
+        run: aws amplifygen3 deploy --env production --app what2play --yes --logs
