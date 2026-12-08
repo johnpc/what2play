@@ -29,7 +29,10 @@ try {
   console.log("games");
   const mk = (me, title, extra = {}) =>
     rpc("nominate_game", { p_me: me, p_game: { title, max_players: 4, coop: true, ...extra } });
-  const g1 = must(await mk(A, "Overcooked 2", { steam_appid: 728880, genres: ["Casual"] }), "A nominates");
+  const g1 = must(
+    await mk(A, "Overcooked 2", { steam_appid: 900000000 + Math.floor(Math.random() * 1e8), genres: ["Casual"] }),
+    "A nominates",
+  );
   const g2 = must(await mk(B, "Deep Rock"), "B nominates");
   const g3 = must(await mk(A, "Lethal Company"), "A nominates 2");
   created.games.push(g1.id, g2.id, g3.id);
