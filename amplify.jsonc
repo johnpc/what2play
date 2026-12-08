@@ -1,0 +1,26 @@
+{
+  "name": "what2play",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "what2play",
+      // Invite-only: accounts are created with `npm run invite -- <email>`; friends then
+      // set their own password from the "Forgot password" page.
+      "emailAndPassword": {
+        "enabled": true,
+        "disableSignUp": true,
+        "minPasswordLength": 10
+      },
+      // Stay signed in for a year; the app is used every few weeks.
+      "session": { "expiresIn": 31536000, "updateAge": 86400 }
+    }
+  }
+}

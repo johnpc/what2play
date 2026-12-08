@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <img src="assets/banner.png" alt="what2play — nominate games, vote, play" width="100%" />
+</p>
 
-## Getting Started
+# what2play
 
-First, run the development server:
+**Four friends, one question: what are we playing next?** Nominate anything that fits four or more
+players (co-op gets bonus affection), then vote. Pick a different voting method each round and see
+how they disagree.
+
+Live at **https://what2play.jpc.io** · invite-only (John, Josh, James, Yeon).
+
+## What it does
+
+- **Nominate** — search Steam, pick a game, and the card fills itself: art, blurb, price and
+  discount, genres, co-op / online co-op flags. Add a one-line pitch. Not on Steam? Add it by hand.
+- **House rule** — every nomination declares how many can play; the database refuses anything
+  under four.
+- **Rounds** — start a vote over the pool (or a subset). Choose the method:
+  - *Approval*: tick everything you'd happily play.
+  - *Ranked choice*: order the games; decided by instant-runoff, with Borda and Condorcet shown
+    alongside so you can argue about it.
+  - *10 points*: spend a budget however you like.
+- **Secret or open ballots** — hide choices until the round closes, or watch the live tally.
+- **Close & play** — the winner is marked played and drops out of the pool. History keeps every
+  round and its ballots.
+
+## Built on AWS Amplify Gen 3
+
+This app exists to try the new Amplify (announced at re:Invent 2026):
+
+| Piece | What it is here |
+|---|---|
+| Hosting | Next.js 16 via `npx @aws-amplifygen3/adapter-nextjs`, deployed with `aws amplifygen3 deploy` |
+| Database | Managed PostgreSQL 17, schema in `migrations/*.sql` |
+| Auth | Managed Better Auth, email + password, sign-up disabled (`amplify.jsonc`) |
+| Data API | PostgREST over the tables; the browser talks to it with `@aws-amplifygen3/backend-client-js` |
+| Authorization | Row-level security + grants in the migration; a trigger validates ballot shapes |
+| Server code | Two Next.js route handlers proxy the Steam Store API (CORS) and require a session |
+
+No CDK, no CloudFormation, no IAM JSON. The whole backend is one SQL file and a JSON block.
+
+## Develop
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run local            # Finch/Docker: local Postgres + auth + data API + `next dev` on :3000
+# create a local user (sign-up is disabled):
+printf %s 'a-long-password' | aws amplifygen3 local backend user create --email you@example.com --email-verified
+npm run quality          # lint, format, typecheck, tests + coverage, build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Schema changes are new files under `migrations/` (`aws amplifygen3 local migration create
+--description "..."`). `scripts/check-flow.mjs` exercises the whole flow as two users through
+the Data API, including every RLS denial.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run deploy:preview   # aws amplifygen3 deploy            → preview URL
+npm run deploy:prod      # aws amplifygen3 deploy -e production → what2play.jpc.io
+npm run invite -- friend@example.com   # create an account; they set a password via "Set a password"
+```
 
-## Learn More
+## Layout
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+migrations/             schema, grants, RLS, functions (the backend)
+amplify.jsonc           build + auth settings
+src/app/                routes + Steam proxy route handlers
+src/features/{auth,games,rounds,steam,profile}/   api · hooks · components · pure logic + tests
+src/lib/                backend client, Database types, Steam parsing, server auth
+```

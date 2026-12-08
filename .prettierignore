@@ -1,0 +1,7 @@
+.next
+.amplify
+node_modules
+coverage
+package-lock.json
+amplify.local.json
+amplify.jsonc
