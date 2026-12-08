@@ -17,10 +17,10 @@ Live at **https://what2play.jpc.io** · invite-only (John, Josh, James, Yeon).
 - **House rule** — every nomination declares how many can play; the database refuses anything
   under four.
 - **Rounds** — start a vote over the pool (or a subset). Choose the method:
-  - *Approval*: tick everything you'd happily play.
-  - *Ranked choice*: order the games; decided by instant-runoff, with Borda and Condorcet shown
+  - _Approval_: tick everything you'd happily play.
+  - _Ranked choice_: order the games; decided by instant-runoff, with Borda and Condorcet shown
     alongside so you can argue about it.
-  - *10 points*: spend a budget however you like.
+  - _10 points_: spend a budget however you like.
 - **Secret or open ballots** — hide choices until the round closes, or watch the live tally.
 - **Close & play** — the winner is marked played and drops out of the pool. History keeps every
   round and its ballots.
@@ -29,14 +29,14 @@ Live at **https://what2play.jpc.io** · invite-only (John, Josh, James, Yeon).
 
 This app exists to try the new Amplify (announced at re:Invent 2026):
 
-| Piece | What it is here |
-|---|---|
-| Hosting | Next.js 16 via `npx @aws-amplifygen3/adapter-nextjs`, deployed with `aws amplifygen3 deploy` |
-| Database | Managed PostgreSQL 17, schema in `migrations/*.sql` |
-| Auth | Managed Better Auth, email + password, sign-up disabled (`amplify.jsonc`) |
-| Data API | PostgREST over the tables; the browser talks to it with `@aws-amplifygen3/backend-client-js` |
-| Authorization | Row-level security + grants in the migration; a trigger validates ballot shapes |
-| Server code | Two Next.js route handlers proxy the Steam Store API (CORS) and require a session |
+| Piece         | What it is here                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Hosting       | Next.js 16 via `npx @aws-amplifygen3/adapter-nextjs`, deployed with `aws amplifygen3 deploy` |
+| Database      | Managed PostgreSQL 17, schema in `migrations/*.sql`                                          |
+| Auth          | Managed Better Auth, email + password, sign-up disabled (`amplify.jsonc`)                    |
+| Data API      | PostgREST over the tables; the browser talks to it with `@aws-amplifygen3/backend-client-js` |
+| Authorization | Row-level security + grants in the migration; a trigger validates ballot shapes              |
+| Server code   | Two Next.js route handlers proxy the Steam Store API (CORS) and require a session            |
 
 No CDK, no CloudFormation, no IAM JSON. The whole backend is one SQL file and a JSON block.
 

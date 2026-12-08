@@ -66,8 +66,8 @@ MutationCache toast; reconcile by polling (`refetchInterval`), there is no realt
 ## Definition of done
 
 1. `npm run quality` green. 2. Unit tests for any pure logic. 3. Migration tested locally with
-`scripts/check-flow.mjs` if the schema changed. 4. Preview deployed and clicked through.
-5. Production deploy + README updated.
+   `scripts/check-flow.mjs` if the schema changed. 4. Preview deployed and clicked through.
+2. Production deploy + README updated.
 
 ## Decisions
 
