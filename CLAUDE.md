@@ -53,6 +53,10 @@ MutationCache toast; reconcile by polling (`refetchInterval`), there is no realt
   (if the stack is already up) → `node scripts/check-flow.mjs` with two local users → deploy preview.
 - `local reset` cannot replay this migration (it creates schema `private`); use
   `aws amplifygen3 local destroy --yes && npm run local`.
+- DNS: jpc.io is served by **Cloudflare**, not the stale Route 53 zone in the personal account. The
+  domain was added with `--dns-type manual`; its three records (ACM CNAME, `_amplify-challenge` TXT,
+  `what2play` CNAME → `what2play.amplify.app`) live in CF zone `40035c6af46b0d10bafb6d7ae37de567` and
+  must stay **DNS-only** (grey cloud). Token: `CLOUDFLARE_API_TOKEN` in ~/.zshrc.
 - Deploy: `npm run deploy:preview`, check it, then `npm run deploy:prod`. Production schema is
   hard to undo; a web rollback does not roll back the database.
 
