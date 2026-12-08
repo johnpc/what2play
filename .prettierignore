@@ -5,3 +5,4 @@ coverage
 package-lock.json
 amplify.local.json
 amplify.jsonc
+*.sql

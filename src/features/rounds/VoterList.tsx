@@ -1,20 +1,20 @@
 "use client";
 
-import { useProfiles } from "@/features/profile/useProfiles";
+import { useAccess } from "@/features/access/useAccess";
 
-export function VoterList({ voters }: { voters: { user_id: string }[] }) {
-  const { profiles, nameOf } = useProfiles();
-  const voted = new Set(voters.map((v) => v.user_id));
+export function VoterList({ voters }: { voters: { voter: string }[] }) {
+  const { members } = useAccess();
+  const voted = new Set(voters.map((v) => v.voter));
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label="Who has voted">
-      {profiles.map((p) => (
+      {members.map((m) => (
         <li
-          key={p.id}
-          className={`chip ${voted.has(p.id) ? "border-accent/50 text-accent" : ""}`}
-          title={voted.has(p.id) ? "voted" : "not yet"}
+          key={m.name}
+          className={`chip ${voted.has(m.name) ? "border-accent/50 text-accent" : ""}`}
+          title={voted.has(m.name) ? "voted" : "not yet"}
         >
-          {voted.has(p.id) ? "✓ " : "· "}
-          {nameOf(p.id)}
+          {voted.has(m.name) ? "✓ " : "· "}
+          {m.name}
         </li>
       ))}
     </ul>

@@ -1,11 +1,11 @@
-import { RequireAuth } from "@/components/RequireAuth";
+import { RequireAccess } from "@/components/RequireAccess";
 import { RoundView } from "@/features/rounds/RoundView";
 
 export default async function RoundPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <RequireAuth>
+    <RequireAccess>
       <RoundView roundId={id} />
-    </RequireAuth>
+    </RequireAccess>
   );
 }

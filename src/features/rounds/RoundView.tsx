@@ -10,9 +10,8 @@ import { BallotEditor } from "./BallotEditor";
 import { RoundResults } from "./RoundResults";
 import { VoterList } from "./VoterList";
 import { useGames } from "@/features/games/useGames";
-import { useSession } from "@/features/auth/useSession";
 import { LoadState } from "@/components/LoadState";
-import type { RoundDetail } from "./roundsApi";
+import type { RoundDetail } from "@/lib/database.types";
 import type { GameRow } from "@/lib/database.types";
 
 export function RoundView({ roundId }: { roundId: string }) {
@@ -31,12 +30,11 @@ export function RoundView({ roundId }: { roundId: string }) {
 }
 
 function RoundBody({ detail, gamesById }: { detail: RoundDetail; gamesById: Map<string, GameRow> }) {
-  const { user } = useSession();
   const { round } = detail;
   const method = METHODS.find((m) => m.id === round.method);
   const results = useMemo(
-    () => computeResults(round.method, detail.gameIds, detail.ballots),
-    [round.method, detail.gameIds, detail.ballots],
+    () => computeResults(round.method, detail.game_ids, detail.ballots),
+    [round.method, detail.game_ids, detail.ballots],
   );
   const showResults = round.status === "closed" || !round.secret;
   const winner = round.winner_game_id ? gamesById.get(round.winner_game_id) : undefined;
@@ -60,10 +58,10 @@ function RoundBody({ detail, gamesById }: { detail: RoundDetail; gamesById: Map<
         </div>
       )}
 
-      {round.status === "open" && user && (
+      {round.status === "open" && (
         <section className="card p-5">
           <h2 className="mb-3 text-lg font-semibold">Your ballot</h2>
-          <BallotSection detail={detail} userId={user.id} gamesById={gamesById} />
+          <BallotSection detail={detail} gamesById={gamesById} />
         </section>
       )}
 
@@ -78,7 +76,7 @@ function RoundBody({ detail, gamesById }: { detail: RoundDetail; gamesById: Map<
         <CloseRoundPanel
           roundId={round.id}
           winners={results.winners}
-          gameIds={detail.gameIds}
+          gameIds={detail.game_ids}
           gamesById={gamesById}
           voterCount={detail.voters.length}
         />
@@ -87,19 +85,11 @@ function RoundBody({ detail, gamesById }: { detail: RoundDetail; gamesById: Map<
   );
 }
 
-function BallotSection({
-  detail,
-  userId,
-  gamesById,
-}: {
-  detail: RoundDetail;
-  userId: string;
-  gamesById: Map<string, GameRow>;
-}) {
-  const ballot = useBallot(detail, userId);
+function BallotSection({ detail, gamesById }: { detail: RoundDetail; gamesById: Map<string, GameRow> }) {
+  const ballot = useBallot(detail);
   return (
     <div className="flex flex-col gap-3">
-      <BallotEditor ballot={ballot} gamesById={gamesById} gameIds={detail.gameIds} />
+      <BallotEditor ballot={ballot} gamesById={gamesById} gameIds={detail.game_ids} />
       <p className="text-xs text-muted">
         {ballot.error ? (
           <span className="text-danger">{ballot.error}</span>

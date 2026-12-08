@@ -4,7 +4,7 @@ import type { BallotRow } from "@/lib/database.types";
 
 const ballot = (user: string, payload: BallotRow["payload"]): BallotRow => ({
   round_id: "r",
-  user_id: user,
+  voter: user,
   payload,
   created_at: "",
   updated_at: "",

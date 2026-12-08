@@ -20,15 +20,15 @@ Live: https://what2play.jpc.io (production). Preview: see `aws amplifygen3 env g
 
 - Next.js 16 (App Router, `src/`), React 19, TypeScript strict, Tailwind v4, react-query.
 - Backend: `migrations/*.sql` (schema + grants + RLS + functions), `amplify.jsonc` `backend.auth`.
-- Client: `src/lib/backend.ts` → `createClient<Database>(url, key, { auth: { sessionStore: 'cookie' } })`.
-  The cookie store lets route handlers verify the caller via `createServerAuth` (`src/lib/serverAuth.ts`).
+- Client: `src/lib/backend.ts` → `createClient<Database>(url, publishableKey)`; all calls are `rpc`.
 - Steam Store API is proxied by `src/app/api/steam/*` (public API, but browser CORS blocks it).
-  Those routes require a signed-in session.
+  Those routes require the `x-access-key` header to match the `ACCESS_KEY` secret.
 
 ## Code organization
 
 ```
 src/app/            routes only (thin; render a feature component inside <RequireAuth>)
+src/features/access/ key + name store (useSyncExternalStore), RequireAccess gate, WhoAreYou, SharePanel
 src/features/<x>/   xApi.ts (data access, react-query keys) · useX.ts (hooks, all logic) ·
                     X.tsx (render only) · pure helpers + colocated *.test.ts
 src/lib/            backend client, Database types, Steam parsing, server auth
@@ -44,13 +44,18 @@ MutationCache toast; reconcile by polling (`refetchInterval`), there is no realt
 - Schema changes = **new** migration (`aws amplifygen3 local migration create --description "..."`).
   Never edit an applied one. Every new table ships with grants, `enable row level security`, and
   one policy per operation in the same file.
-- `authenticated` == a member: sign-up is disabled (`emailAndPassword.disableSignUp`), accounts are
-  created with `npm run invite -- <email>`. That is why `select ... using (true)` on shared tables
-  is acceptable here; revisit if sign-up is ever re-enabled.
-- Only functions change round state (`create_round`, `close_round`, `unplay_game`); `played_at` is
-  not client-writable (column grants). Ballot shape is validated by trigger `private.validate_ballot`.
+- **No user accounts** (John's call, Dec-7). Access = shared key in the invite link (`?k=`) kept in
+  localStorage + a member name picked on the device. Tables have NO grants to anon/authenticated;
+  the only API is the `public.*` SECURITY DEFINER functions, each starting with
+  `private.check_key(p_key)`. The key lives in `private.settings` per environment and in the
+  `ACCESS_KEY` secret (Steam proxy). `npm run set-key [env]` sets both and prints the link.
+- Members are reference data in `public.members` (John, Josh, James, Yeon); add one with a migration.
+- Ballot shape is validated by trigger `private.validate_ballot`; secret ballots are filtered
+  inside `round_detail`.
+- `db lint` reports `no_api_grant` on every table: intended.
 - Local loop: `npm run local` (Finch) → write migration → `aws amplifygen3 local migration apply`
-  (if the stack is already up) → `node scripts/check-flow.mjs` with two local users → deploy preview.
+  (if the stack is already up) → `ACCESS_KEY=local-dev-key node scripts/check-flow.mjs` → deploy preview.
+  Local key: insert `access_key` into `private.settings` once per fresh stack; `.env.local` has `ACCESS_KEY`.
 - `local reset` cannot replay this migration (it creates schema `private`); use
   `aws amplifygen3 local destroy --yes && npm run local`.
 - DNS: jpc.io is served by **Cloudflare**, not the stale Route 53 zone in the personal account. The
@@ -78,6 +83,7 @@ MutationCache toast; reconcile by polling (`refetchInterval`), there is no realt
 - 2026-12-07 Amplify Gen 3 over Gen 2: John wanted to try it; SQL + RLS fits a tiny trusted group.
 - 2026-12-07 Next.js over Vite SPA: needed server code for the Steam proxy; Next is Gen 3's
   first-class adapter.
-- 2026-12-07 Invite-only (no sign-up) instead of an allow-list table.
+- 2026-12-07 Invite-only accounts → replaced the same night by **no accounts** (shared link + name):
+  John's friends won't create accounts. Honour system; anyone with the link can act as anyone.
 - 2026-12-07 House rule enforced in the DB: `max_players >= 4`. Co-op is a badge, not a gate.
 - 2026-12-07 Any member may close a round (friends, not a committee).

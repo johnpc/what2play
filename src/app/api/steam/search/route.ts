@@ -1,10 +1,10 @@
 import { parseSearch } from "@/lib/steam";
-import { requireUserId, unauthorized } from "@/lib/serverAuth";
+import { hasAccess, unauthorized } from "@/lib/serverAuth";
 
 const STEAM_SEARCH = "https://store.steampowered.com/api/storesearch/";
 
 export async function GET(request: Request): Promise<Response> {
-  if (!(await requireUserId(request))) return unauthorized();
+  if (!hasAccess(request)) return unauthorized();
   const term = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (term.length < 2) return Response.json({ hits: [] });
 

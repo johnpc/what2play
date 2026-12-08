@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { SessionProvider } from "@/features/auth/SessionProvider";
+import { AccessProvider } from "@/features/access/AccessProvider";
 import { ToastProvider, useToastStore } from "@/components/Toast";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -19,9 +19,9 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   return (
     <QueryClientProvider client={client}>
-      <SessionProvider>
+      <AccessProvider>
         <ToastProvider>{children}</ToastProvider>
-      </SessionProvider>
+      </AccessProvider>
     </QueryClientProvider>
   );
 }

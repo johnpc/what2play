@@ -1,11 +1,11 @@
 import { parseAppDetails } from "@/lib/steam";
-import { requireUserId, unauthorized } from "@/lib/serverAuth";
+import { hasAccess, unauthorized } from "@/lib/serverAuth";
 
 const STEAM_DETAILS = "https://store.steampowered.com/api/appdetails";
 const FILTERS = "basic,price_overview,categories,genres";
 
 export async function GET(request: Request, { params }: { params: Promise<{ appid: string }> }): Promise<Response> {
-  if (!(await requireUserId(request))) return unauthorized();
+  if (!hasAccess(request)) return unauthorized();
   const appid = Number((await params).appid);
   if (!Number.isInteger(appid) || appid <= 0) {
     return Response.json({ error: "Bad appid" }, { status: 400 });

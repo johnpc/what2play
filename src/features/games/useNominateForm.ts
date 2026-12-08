@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SteamGameDetails } from "@/lib/steam";
-import type { GameInsert } from "@/lib/database.types";
+import type { GameInput } from "@/lib/database.types";
 import { useNominateGame } from "./useGames";
-import { useSession } from "@/features/auth/useSession";
 
 export const MIN_PLAYERS = 4;
 
@@ -29,7 +28,7 @@ export function draftFromSteam(d: SteamGameDetails | null): NominateDraft {
   };
 }
 
-export function toInsert(draft: NominateDraft, steam: SteamGameDetails | null, userId: string): GameInsert {
+export function toInput(draft: NominateDraft, steam: SteamGameDetails | null): GameInput {
   return {
     steam_appid: steam?.appid ?? null,
     title: draft.title.trim(),
@@ -46,7 +45,6 @@ export function toInsert(draft: NominateDraft, steam: SteamGameDetails | null, u
     online_coop: draft.onlineCoop,
     max_players: draft.maxPlayers,
     note: draft.note.trim().slice(0, 500),
-    nominated_by: userId,
   };
 }
 
@@ -58,7 +56,6 @@ export function validateDraft(draft: NominateDraft): string | null {
 }
 
 export function useNominateForm(steam: SteamGameDetails | null) {
-  const { user } = useSession();
   const router = useRouter();
   const nominate = useNominateGame();
   const [draft, setDraft] = useState<NominateDraft>(() => draftFromSteam(steam));
@@ -76,9 +73,8 @@ export function useNominateForm(steam: SteamGameDetails | null) {
   const submit = async (): Promise<void> => {
     const problem = validateDraft(draft);
     if (problem) return setError(problem);
-    if (!user) return setError("Sign in first.");
     setError(null);
-    await nominate.mutateAsync(toInsert(draft, steam, user.id));
+    await nominate.mutateAsync(toInput(draft, steam));
     router.push("/");
   };
 

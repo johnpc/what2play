@@ -8,7 +8,7 @@
 players (co-op gets bonus affection), then vote. Pick a different voting method each round and see
 how they disagree.
 
-Live at **https://what2play.jpc.io** · invite-only (John, Josh, James, Yeon).
+Live at **https://what2play.jpc.io** · no accounts: John shares one link, you tap your name.
 
 ## What it does
 
@@ -29,14 +29,14 @@ Live at **https://what2play.jpc.io** · invite-only (John, Josh, James, Yeon).
 
 This app exists to try the new Amplify (announced at re:Invent 2026):
 
-| Piece         | What it is here                                                                              |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Hosting       | Next.js 16 via `npx @aws-amplifygen3/adapter-nextjs`, deployed with `aws amplifygen3 deploy` |
-| Database      | Managed PostgreSQL 17, schema in `migrations/*.sql`                                          |
-| Auth          | Managed Better Auth, email + password, sign-up disabled (`amplify.jsonc`)                    |
-| Data API      | PostgREST over the tables; the browser talks to it with `@aws-amplifygen3/backend-client-js` |
-| Authorization | Row-level security + grants in the migration; a trigger validates ballot shapes              |
-| Server code   | Two Next.js route handlers proxy the Steam Store API (CORS) and require a session            |
+| Piece         | What it is here                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Hosting       | Next.js 16 via `npx @aws-amplifygen3/adapter-nextjs`, deployed with `aws amplifygen3 deploy`                |
+| Database      | Managed PostgreSQL 17, schema in `migrations/*.sql`                                                         |
+| Access        | No user accounts. One shared key (in the invite link) + a member name picked on the device                  |
+| Data API      | PostgREST `rpc` only: the tables have no grants, every call goes through a SQL function that checks the key |
+| Authorization | Nominator-only deletes, secret ballots until close, ballot shapes validated by a trigger                    |
+| Server code   | Two Next.js route handlers proxy the Steam Store API (CORS); they check the same key                        |
 
 No CDK, no CloudFormation, no IAM JSON. The whole backend is one SQL file and a JSON block.
 
@@ -44,22 +44,23 @@ No CDK, no CloudFormation, no IAM JSON. The whole backend is one SQL file and a 
 
 ```bash
 npm install
-npm run local            # Finch/Docker: local Postgres + auth + data API + `next dev` on :3000
-# create a local user (sign-up is disabled):
-printf %s 'a-long-password' | aws amplifygen3 local backend user create --email you@example.com --email-verified
+npm run local            # Finch/Docker: local Postgres + data API + `next dev` on :3000
+# set the local access key once (and put ACCESS_KEY=local-dev-key in .env.local for the Steam proxy):
+aws amplifygen3 local db query "insert into private.settings (name, value) values ('access_key', 'local-dev-key')"
+# then open http://localhost:3000/?k=local-dev-key
 npm run quality          # lint, format, typecheck, tests + coverage, build
 ```
 
 Schema changes are new files under `migrations/` (`aws amplifygen3 local migration create
---description "..."`). `scripts/check-flow.mjs` exercises the whole flow as two users through
-the Data API, including every RLS denial.
+--description "..."`). `scripts/check-flow.mjs` exercises the whole flow as two members and a
+stranger through the Data API, including every refusal.
 
 ## Deploy
 
 ```bash
 npm run deploy:preview   # aws amplifygen3 deploy            → preview URL
 npm run deploy:prod      # aws amplifygen3 deploy -e production → what2play.jpc.io
-npm run invite -- friend@example.com   # create an account; they set a password via "Set a password"
+npm run set-key          # (re)generate the shared key for production and print the invite link
 ```
 
 ## Layout

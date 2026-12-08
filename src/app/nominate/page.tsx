@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RequireAuth } from "@/components/RequireAuth";
+import { RequireAccess } from "@/components/RequireAccess";
 import { SteamSearch } from "@/features/steam/SteamSearch";
 import { useSteamDetails } from "@/features/steam/useSteam";
 import { NominateForm } from "@/features/games/NominateForm";
@@ -9,9 +9,9 @@ import { useGames } from "@/features/games/useGames";
 
 export default function NominatePage() {
   return (
-    <RequireAuth>
+    <RequireAccess>
       <Nominate />
-    </RequireAuth>
+    </RequireAccess>
   );
 }
 

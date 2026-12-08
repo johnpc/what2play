@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteGame, fetchGames, GAMES_KEY, insertGame, unplayGame, updateGame } from "./gamesApi";
-import type { GameInsert, GameRow, GameUpdate } from "@/lib/database.types";
+import { deleteGame, fetchGames, GAMES_KEY, nominateGame, unplayGame } from "./gamesApi";
+import { useIdentity } from "@/features/access/useAccess";
+import type { GameInput, GameRow } from "@/lib/database.types";
 
 export function useGames() {
-  const query = useQuery({ queryKey: GAMES_KEY, queryFn: fetchGames, refetchInterval: 30_000 });
+  const { key } = useIdentity();
+  const query = useQuery({ queryKey: GAMES_KEY, queryFn: () => fetchGames(key), refetchInterval: 30_000 });
   const games = query.data ?? [];
   return {
     games,
@@ -35,28 +37,26 @@ function useGamesMutation<V>(mutationFn: (v: V) => Promise<unknown>, apply: (lis
 }
 
 export function useNominateGame() {
+  const id = useIdentity();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: insertGame,
+    mutationFn: (game: GameInput) => nominateGame(id, game),
     onSuccess: (row) => qc.setQueryData<GameRow[]>(GAMES_KEY, (list) => [row, ...(list ?? [])]),
   });
 }
 
-export function useUpdateGame() {
-  return useGamesMutation<{ id: string; patch: GameUpdate }>(
-    ({ id, patch }) => updateGame(id, patch),
-    (list, { id, patch }) => list.map((g) => (g.id === id ? { ...g, ...patch } : g)),
-  );
-}
-
 export function useDeleteGame() {
-  return useGamesMutation<string>(deleteGame, (list, id) => list.filter((g) => g.id !== id));
+  const id = useIdentity();
+  return useGamesMutation<string>(
+    (gameId) => deleteGame(id, gameId),
+    (list, gameId) => list.filter((g) => g.id !== gameId),
+  );
 }
 
 export function useUnplayGame() {
-  return useGamesMutation<string>(unplayGame, (list, id) =>
-    list.map((g) => (g.id === id ? { ...g, played_at: null } : g)),
+  const { key } = useIdentity();
+  return useGamesMutation<string>(
+    (gameId) => unplayGame(key, gameId),
+    (list, gameId) => list.map((g) => (g.id === gameId ? { ...g, played_at: null } : g)),
   );
 }
-
-export type { GameInsert };

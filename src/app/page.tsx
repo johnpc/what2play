@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { RequireAuth } from "@/components/RequireAuth";
+import { RequireAccess } from "@/components/RequireAccess";
 import { GamePool } from "@/features/games/GamePool";
 import { RoundList } from "@/features/rounds/RoundList";
 import { useRounds } from "@/features/rounds/useRounds";
@@ -9,12 +9,12 @@ import { LoadState } from "@/components/LoadState";
 
 export default function HomePage() {
   return (
-    <RequireAuth>
+    <RequireAccess>
       <div className="flex flex-col gap-10">
         <OpenRounds />
         <GamePool />
       </div>
-    </RequireAuth>
+    </RequireAccess>
   );
 }
 

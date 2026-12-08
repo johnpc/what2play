@@ -1,22 +1,15 @@
-import { createServerAuth } from "@aws-amplifygen3/auth-js/server";
-
 /**
- * Resolves the signed-in user's id for a route handler, or null.
- * The browser client stores its session in a first-party cookie (see lib/backend.ts),
- * which createServerAuth forwards to the backend for verification.
+ * The Steam proxy routes are for the four members only. The browser sends the shared access key
+ * in a header; the server compares it with the ACCESS_KEY environment variable (set per Amplify
+ * environment with `aws amplifygen3 var set ACCESS_KEY --secret`, or in .env.local for `next dev`).
  */
-export async function requireUserId(request: Request): Promise<string | null> {
-  const baseUrl = process.env.AMPLIFY_BACKEND_URL;
-  const publishableKey = process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY;
-  if (!baseUrl || !publishableKey) return null;
-  const auth = createServerAuth({
-    baseUrl: `${baseUrl}/auth`,
-    publishableKey,
-    headers: request,
-    secureCookies: new URL(request.url).protocol === "https:",
-  });
-  const { data } = await auth.getUser();
-  return data.user?.id ?? null;
+export const ACCESS_HEADER = "x-access-key";
+
+export function hasAccess(request: Request): boolean {
+  const expected = process.env.ACCESS_KEY;
+  const given = request.headers.get(ACCESS_HEADER);
+  return Boolean(expected) && given === expected;
 }
 
-export const unauthorized = (): Response => Response.json({ error: "Sign in first" }, { status: 401 });
+export const unauthorized = (): Response =>
+  Response.json({ error: "Open the app from the shared link first" }, { status: 401 });

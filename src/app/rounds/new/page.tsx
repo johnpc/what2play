@@ -1,11 +1,11 @@
 "use client";
 
-import { RequireAuth } from "@/components/RequireAuth";
+import { RequireAccess } from "@/components/RequireAccess";
 import { NewRoundForm } from "@/features/rounds/NewRoundForm";
 
 export default function NewRoundPage() {
   return (
-    <RequireAuth>
+    <RequireAccess>
       <div className="flex flex-col gap-5">
         <div>
           <h1 className="text-3xl font-bold">Start a round</h1>
@@ -15,6 +15,6 @@ export default function NewRoundPage() {
         </div>
         <NewRoundForm />
       </div>
-    </RequireAuth>
+    </RequireAccess>
   );
 }

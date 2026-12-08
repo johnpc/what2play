@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  castBallot,
   closeRound,
   createRound,
   deleteRound,
@@ -9,14 +10,14 @@ import {
   fetchRounds,
   roundKey,
   ROUNDS_KEY,
-  saveBallot,
-  type RoundDetail,
 } from "./roundsApi";
 import { GAMES_KEY } from "@/features/games/gamesApi";
-import type { BallotPayload, BallotRow, RoundRow } from "@/lib/database.types";
+import { useIdentity } from "@/features/access/useAccess";
+import type { BallotPayload, BallotRow, RoundDetail, RoundRow, VotingMethod } from "@/lib/database.types";
 
 export function useRounds() {
-  const query = useQuery({ queryKey: ROUNDS_KEY, queryFn: fetchRounds, refetchInterval: 30_000 });
+  const { key } = useIdentity();
+  const query = useQuery({ queryKey: ROUNDS_KEY, queryFn: () => fetchRounds(key), refetchInterval: 30_000 });
   const rounds = query.data ?? [];
   return {
     rounds,
@@ -28,28 +29,36 @@ export function useRounds() {
   };
 }
 
-export function useRoundDetail(id: string) {
-  return useQuery({ queryKey: roundKey(id), queryFn: () => fetchRoundDetail(id), refetchInterval: 10_000 });
+export function useRoundDetail(roundId: string) {
+  const id = useIdentity();
+  return useQuery({
+    queryKey: roundKey(roundId),
+    queryFn: () => fetchRoundDetail(id, roundId),
+    refetchInterval: 10_000,
+  });
 }
 
 export function useCreateRound() {
+  const id = useIdentity();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: createRound,
+    mutationFn: (input: { title: string; method: VotingMethod; secret: boolean; gameIds: string[] }) =>
+      createRound(id, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: ROUNDS_KEY }),
   });
 }
 
-/** Optimistic: the caller's ballot in the round detail cache updates at press time. */
-export function useSaveBallot(roundId: string, userId: string) {
+/** Optimistic: my ballot in the round detail cache updates at press time. */
+export function useSaveBallot(roundId: string) {
+  const id = useIdentity();
   const qc = useQueryClient();
   const key = roundKey(roundId);
   return useMutation({
-    mutationFn: (payload: BallotPayload) => saveBallot(roundId, payload),
+    mutationFn: (payload: BallotPayload) => castBallot(id, roundId, payload),
     onMutate: async (payload) => {
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<RoundDetail>(key);
-      if (prev) qc.setQueryData<RoundDetail>(key, applyBallot(prev, userId, payload));
+      if (prev) qc.setQueryData<RoundDetail>(key, applyBallot(prev, id.me, payload));
       return { prev };
     },
     onError: (_e, _v, ctx) => {
@@ -58,25 +67,24 @@ export function useSaveBallot(roundId: string, userId: string) {
   });
 }
 
-export function applyBallot(detail: RoundDetail, userId: string, payload: BallotPayload): RoundDetail {
+export function applyBallot(detail: RoundDetail, voter: string, payload: BallotPayload): RoundDetail {
   const now = new Date().toISOString();
-  const existing = detail.ballots.find((b) => b.user_id === userId);
+  const existing = detail.ballots.find((b) => b.voter === voter);
   const ballot: BallotRow = existing
     ? { ...existing, payload, updated_at: now }
-    : { round_id: detail.round.id, user_id: userId, payload, created_at: now, updated_at: now };
-  const ballots = existing
-    ? detail.ballots.map((b) => (b.user_id === userId ? ballot : b))
-    : [...detail.ballots, ballot];
-  const voters = detail.voters.some((v) => v.user_id === userId)
-    ? detail.voters.map((v) => (v.user_id === userId ? { ...v, updated_at: now } : v))
-    : [...detail.voters, { user_id: userId, updated_at: now }];
+    : { round_id: detail.round.id, voter, payload, created_at: now, updated_at: now };
+  const ballots = existing ? detail.ballots.map((b) => (b.voter === voter ? ballot : b)) : [...detail.ballots, ballot];
+  const voters = detail.voters.some((v) => v.voter === voter)
+    ? detail.voters.map((v) => (v.voter === voter ? { ...v, updated_at: now } : v))
+    : [...detail.voters, { voter, updated_at: now }];
   return { ...detail, ballots, voters };
 }
 
 export function useCloseRound(roundId: string) {
+  const { key } = useIdentity();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (winnerGameId: string) => closeRound(roundId, winnerGameId),
+    mutationFn: (winnerGameId: string) => closeRound(key, roundId, winnerGameId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: roundKey(roundId) });
       void qc.invalidateQueries({ queryKey: ROUNDS_KEY });
@@ -86,13 +94,14 @@ export function useCloseRound(roundId: string) {
 }
 
 export function useDeleteRound() {
+  const id = useIdentity();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: deleteRound,
-    onMutate: async (id) => {
+    mutationFn: (roundId: string) => deleteRound(id, roundId),
+    onMutate: async (roundId) => {
       await qc.cancelQueries({ queryKey: ROUNDS_KEY });
       const prev = qc.getQueryData<RoundRow[]>(ROUNDS_KEY);
-      qc.setQueryData<RoundRow[]>(ROUNDS_KEY, (list) => (list ?? []).filter((r) => r.id !== id));
+      qc.setQueryData<RoundRow[]>(ROUNDS_KEY, (list) => (list ?? []).filter((r) => r.id !== roundId));
       return { prev };
     },
     onError: (_e, _v, ctx) => {

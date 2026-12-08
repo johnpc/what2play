@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftFromSteam, toInsert, validateDraft } from "./useNominateForm";
+import { draftFromSteam, toInput, validateDraft } from "./useNominateForm";
 import type { SteamGameDetails } from "@/lib/steam";
 
 const steam: SteamGameDetails = {
@@ -38,8 +38,8 @@ describe("nominate form", () => {
     expect(validateDraft(draftFromSteam(steam))).toBeNull();
   });
 
-  it("builds the insert row with the Steam snapshot and the nominator", () => {
-    const row = toInsert({ ...draftFromSteam(steam), note: "  pick me  " }, steam, "u1");
+  it("builds the function input with the Steam snapshot", () => {
+    const row = toInput({ ...draftFromSteam(steam), note: "  pick me  " }, steam);
     expect(row).toMatchObject({
       steam_appid: 1,
       title: "Deep Rock Galactic",
@@ -49,8 +49,7 @@ describe("nominate form", () => {
       online_coop: true,
       max_players: 4,
       note: "pick me",
-      nominated_by: "u1",
     });
-    expect(toInsert(draftFromSteam(null), null, "u1").steam_appid).toBeNull();
+    expect(toInput(draftFromSteam(null), null).steam_appid).toBeNull();
   });
 });

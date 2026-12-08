@@ -4,11 +4,9 @@ import Link from "next/link";
 import type { RoundRow } from "@/lib/database.types";
 import { METHODS } from "./ballot";
 import { useGames } from "@/features/games/useGames";
-import { useProfiles } from "@/features/profile/useProfiles";
 
 export function RoundList({ rounds, emptyText }: { rounds: RoundRow[]; emptyText: string }) {
   const { games } = useGames();
-  const { nameOf } = useProfiles();
   const titleOf = (id: string | null): string => games.find((g) => g.id === id)?.title ?? "";
   if (rounds.length === 0) return <p className="text-muted">{emptyText}</p>;
   return (
@@ -22,7 +20,7 @@ export function RoundList({ rounds, emptyText }: { rounds: RoundRow[]; emptyText
             <div>
               <p className="font-semibold">{r.title}</p>
               <p className="text-xs text-muted">
-                {METHODS.find((m) => m.id === r.method)?.name} · started by {nameOf(r.created_by)} ·{" "}
+                {METHODS.find((m) => m.id === r.method)?.name} · started by {r.created_by} ·{" "}
                 {new Date(r.created_at).toLocaleDateString()}
               </p>
             </div>

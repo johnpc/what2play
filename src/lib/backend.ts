@@ -6,24 +6,20 @@ type Backend = ReturnType<typeof createClient<Database>>;
 let client: Backend | undefined;
 
 /**
- * The one browser client. Call it only from client code (effects, handlers, react-query fns):
- * a server render has no browser session.
- *
- * `sessionStore: 'cookie'` keeps the token-mode session in a first-party cookie so the
- * Next.js route handlers (the Steam proxy) can verify the caller with createServerAuth.
+ * The one browser client. There are no user accounts: every call is `anon` and passes the shared
+ * access key to a database function, which is the only thing granted to anon (see migrations/).
  */
 export function backend(): Backend {
   if (!client) {
-    client = createClient<Database>(process.env.AMPLIFY_BACKEND_URL!, process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!, {
-      auth: { sessionStore: "cookie" },
-    });
+    client = createClient<Database>(process.env.AMPLIFY_BACKEND_URL!, process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!);
   }
   return client;
 }
 
 /** Narrow a `{ data, error }` result into data, throwing a plain Error for react-query. */
-export function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
-  if (result.error) throw new Error(result.error.message);
+export function unwrap<T>(result: { data: T | null; error: { message: string; code?: string } | null }): T {
+  if (result.error)
+    throw new Error(result.error.code === "28000" ? "That link is no longer valid." : result.error.message);
   if (result.data === null) throw new Error("No data returned");
   return result.data;
 }

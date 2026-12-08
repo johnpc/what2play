@@ -17,8 +17,8 @@
     "local": "AWS_AMPLIFY_CONTAINER_RUNTIME=finch aws amplifygen3 local run",
     "deploy:preview": "aws amplifygen3 deploy",
     "deploy:prod": "aws amplifygen3 deploy --env production",
-    "invite": "bash scripts/invite.sh",
-    "prepare": "husky"
+    "prepare": "husky",
+    "set-key": "bash scripts/set-key.sh"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",
@@ -58,7 +58,7 @@
       "eslint --fix",
       "prettier --write"
     ],
-    "*.{json,jsonc,md,css,sql}": [
+    "*.{json,jsonc,md,css}": [
       "prettier --write"
     ]
   }

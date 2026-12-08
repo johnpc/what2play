@@ -1,21 +1,20 @@
 "use client";
 
-import { RequireAuth } from "@/components/RequireAuth";
+import { RequireAccess } from "@/components/RequireAccess";
 import { LoadState } from "@/components/LoadState";
 import { RoundList } from "@/features/rounds/RoundList";
 import { useRounds } from "@/features/rounds/useRounds";
 import { useGames, useUnplayGame } from "@/features/games/useGames";
-import { useProfiles } from "@/features/profile/useProfiles";
 import { GameCard } from "@/features/games/GameCard";
 
 export default function HistoryPage() {
   return (
-    <RequireAuth>
+    <RequireAccess>
       <div className="flex flex-col gap-10">
         <PastRounds />
         <PlayedGames />
       </div>
-    </RequireAuth>
+    </RequireAccess>
   );
 }
 
@@ -33,7 +32,6 @@ function PastRounds() {
 
 function PlayedGames() {
   const { played, isLoading, isError, refetch } = useGames();
-  const { nameOf } = useProfiles();
   const unplay = useUnplayGame();
   return (
     <section>
@@ -53,7 +51,7 @@ function PlayedGames() {
               key={g.id}
               game={g}
               compact
-              nominatorName={nameOf(g.nominated_by)}
+              nominatorName={g.nominated_by}
               footer={
                 <button className="btn-ghost mt-2 self-end px-2 py-1 text-xs" onClick={() => unplay.mutate(g.id)}>
                   Back to the pool

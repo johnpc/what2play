@@ -2,16 +2,14 @@
 
 import Link from "next/link";
 import { useGames, useDeleteGame } from "./useGames";
-import { useProfiles } from "@/features/profile/useProfiles";
-import { useSession } from "@/features/auth/useSession";
+import { useIdentity } from "@/features/access/useAccess";
 import { GameCard } from "./GameCard";
 import { LoadState } from "@/components/LoadState";
 
 /** The unplayed nominations, newest first. */
 export function GamePool() {
   const { pool, isLoading, isError, refetch } = useGames();
-  const { nameOf } = useProfiles();
-  const { user } = useSession();
+  const { me } = useIdentity();
   const remove = useDeleteGame();
 
   return (
@@ -37,9 +35,9 @@ export function GamePool() {
             <GameCard
               key={g.id}
               game={g}
-              nominatorName={nameOf(g.nominated_by)}
+              nominatorName={g.nominated_by}
               footer={
-                user?.id === g.nominated_by ? (
+                me === g.nominated_by ? (
                   <button className="btn-danger mt-2 self-end px-2 py-1 text-xs" onClick={() => remove.mutate(g.id)}>
                     Remove
                   </button>

@@ -1,25 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { BallotPayload, VotingMethod } from "@/lib/database.types";
+import type { BallotPayload, RoundDetail, VotingMethod } from "@/lib/database.types";
 import { emptyBallot, isCast, rankingOf } from "./ballot";
 import { useSaveBallot } from "./useRounds";
-import type { RoundDetail } from "./roundsApi";
+import { useIdentity } from "@/features/access/useAccess";
 
-/**
- * Local ballot draft that saves to the backend (optimistically) on every change.
- * Ranked ballots start as the round's game order so there is always a full ranking.
- */
-export function useBallot(detail: RoundDetail, userId: string) {
+/** Local ballot draft that saves to the backend (optimistically) on every change. */
+export function useBallot(detail: RoundDetail) {
+  const { me } = useIdentity();
   const method: VotingMethod = detail.round.method;
-  const mine = detail.ballots.find((b) => b.user_id === userId)?.payload;
-  const save = useSaveBallot(detail.round.id, userId);
+  const mine = detail.ballots.find((b) => b.voter === me)?.payload;
+  const save = useSaveBallot(detail.round.id);
 
-  const initial = useMemo<BallotPayload>(() => {
-    if (mine) return mine;
-    if (method === "ranked") return { ranking: [] };
-    return emptyBallot(method);
-  }, [mine, method]);
+  const initial = useMemo<BallotPayload>(() => mine ?? emptyBallot(method), [mine, method]);
 
   const [draft, setDraft] = useState<BallotPayload>(initial);
   const [seededFrom, setSeededFrom] = useState(initial);
@@ -34,9 +28,8 @@ export function useBallot(detail: RoundDetail, userId: string) {
     save.mutate(next);
   };
 
-  // For ranked rounds, games not yet ranked are listed below the ranking as "unranked".
   const ranking = rankingOf(draft);
-  const unranked = detail.gameIds.filter((id) => !ranking.includes(id));
+  const unranked = detail.game_ids.filter((id) => !ranking.includes(id));
 
   return {
     method,

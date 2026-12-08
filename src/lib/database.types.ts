@@ -1,15 +1,10 @@
-// Hand-written to match migrations/. Regenerate with
-// `aws amplifygen3 local gen-types --output-file src/lib/database.types.ts` when the schema changes.
+// Hand-written to match migrations/. All access goes through the functions below (the tables
+// have no grants), so `Tables` only documents the row shapes the functions return.
 
 export type VotingMethod = "approval" | "ranked" | "points";
 export type RoundStatus = "open" | "closed";
 
-export type ProfileRow = {
-  id: string;
-  display_name: string;
-  created_at: string;
-  updated_at: string;
-};
+export type MemberRow = { name: string; sort_order: number };
 
 export type GameRow = {
   id: string;
@@ -34,8 +29,8 @@ export type GameRow = {
   updated_at: string;
 };
 
-export type GameInsert = Omit<GameRow, "id" | "played_at" | "created_at" | "updated_at">;
-export type GameUpdate = Partial<Omit<GameInsert, "nominated_by">>;
+/** What nominate_game accepts (the nominator comes from the identity, not the payload). */
+export type GameInput = Omit<GameRow, "id" | "nominated_by" | "played_at" | "created_at" | "updated_at">;
 
 export type RoundRow = {
   id: string;
@@ -50,54 +45,46 @@ export type RoundRow = {
   updated_at: string;
 };
 
-export type RoundGameRow = { round_id: string; game_id: string };
-
 export type BallotPayload = { approved: string[] } | { ranking: string[] } | { points: Record<string, number> };
 
 export type BallotRow = {
   round_id: string;
-  user_id: string;
+  voter: string;
   payload: BallotPayload;
   created_at: string;
   updated_at: string;
 };
 
-type Table<Row, Insert, Update> = {
-  Row: Row;
-  Insert: Insert;
-  Update: Update;
-  Relationships: [];
+export type RoundDetail = {
+  round: RoundRow;
+  game_ids: string[];
+  ballots: BallotRow[];
+  voters: { voter: string; updated_at: string }[];
 };
+
+type Fn<Args, Returns> = { Args: Args; Returns: Returns };
+type Keyed<T = unknown> = { p_key: string } & T;
+type Me<T = unknown> = Keyed<{ p_me: string } & T>;
 
 export type Database = {
   public: {
-    Tables: {
-      profiles: Table<ProfileRow, Pick<ProfileRow, "id" | "display_name">, Partial<Pick<ProfileRow, "display_name">>>;
-      games: Table<GameRow, GameInsert, GameUpdate>;
-      rounds: Table<
-        RoundRow,
-        Pick<RoundRow, "title" | "method" | "secret"> & Partial<Pick<RoundRow, "created_by">>,
-        never
-      >;
-      round_games: Table<RoundGameRow, RoundGameRow, never>;
-      ballots: Table<
-        BallotRow,
-        Pick<BallotRow, "round_id" | "payload"> & Partial<Pick<BallotRow, "user_id">>,
-        Pick<BallotRow, "payload">
-      >;
-    };
+    Tables: Record<string, never>;
     Views: Record<string, never>;
     Functions: {
-      round_voters: {
-        Args: { p_round: string };
-        Returns: { user_id: string; updated_at: string }[];
-      };
-      create_round: {
-        Args: { p_title: string; p_method: VotingMethod; p_secret: boolean; p_game_ids: string[] };
-        Returns: string;
-      };
-      close_round: { Args: { p_round: string; p_winner: string }; Returns: undefined };
-      unplay_game: { Args: { p_game: string }; Returns: undefined };
+      list_members: Fn<Keyed, MemberRow[]>;
+      list_games: Fn<Keyed, GameRow[]>;
+      nominate_game: Fn<Me<{ p_game: GameInput }>, GameRow>;
+      delete_game: Fn<Me<{ p_game: string }>, undefined>;
+      unplay_game: Fn<Keyed<{ p_game: string }>, undefined>;
+      list_rounds: Fn<Keyed, RoundRow[]>;
+      round_detail: Fn<Me<{ p_round: string }>, RoundDetail>;
+      create_round: Fn<
+        Me<{ p_title: string; p_method: VotingMethod; p_secret: boolean; p_game_ids: string[] }>,
+        string
+      >;
+      cast_ballot: Fn<Me<{ p_round: string; p_payload: BallotPayload }>, undefined>;
+      close_round: Fn<Keyed<{ p_round: string; p_winner: string }>, undefined>;
+      delete_round: Fn<Me<{ p_round: string }>, undefined>;
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
