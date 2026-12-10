@@ -9,9 +9,9 @@ export function useAccess(): AccessContextValue {
   return ctx;
 }
 
-/** For hooks that run only behind <RequireAccess>: the key and name are guaranteed. */
+/** For hooks that run only behind <RequireAccess>: the key ("" in open mode) and name are known. */
 export function useIdentity(): { key: string; me: string } {
   const { key, me } = useAccess();
-  if (!key || !me) throw new Error("useIdentity needs an access key and a chosen name");
+  if (key === null || !me) throw new Error("useIdentity needs the access state and a chosen name");
   return { key, me };
 }

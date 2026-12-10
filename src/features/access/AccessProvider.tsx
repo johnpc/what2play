@@ -27,11 +27,11 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     accessStore.getServerSnapshot,
   );
 
-  // The member list doubles as the key check: a bad key fails here first.
+  // The member list doubles as the key check: in open mode any key works, otherwise a bad one fails here.
   const members = useQuery({
     queryKey: ["members", key],
     queryFn: () => fetchMembers(key ?? ""),
-    enabled: Boolean(key),
+    enabled: key !== null,
     staleTime: Infinity,
     retry: false,
   });
@@ -48,7 +48,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       me,
       members: members.data ?? [],
       membersError: members.error?.message ?? null,
-      isCheckingKey: key === null || (Boolean(key) && members.isPending),
+      isCheckingKey: key === null || members.isPending,
       setMe,
       forget,
     }),

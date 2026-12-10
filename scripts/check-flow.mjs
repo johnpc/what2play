@@ -1,7 +1,7 @@
 // End-to-end check of the schema through the Data API, as two members plus a stranger.
 // Usage (local stack):
 //   AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local \
-//   ACCESS_KEY=local-dev-key node scripts/check-flow.mjs
+//   ACCESS_KEY= node scripts/check-flow.mjs          (ACCESS_KEY=<key> when the env is locked)
 import { createClientFromEnv } from "@aws-amplifygen3/backend-client-js";
 
 const db = createClientFromEnv();
@@ -21,7 +21,9 @@ const created = { games: [], round: null };
 
 try {
   console.log("access");
-  assert((await db.rpc("list_members", { p_key: "wrong" })).error?.code === "28000", "wrong key is refused");
+  const wrong = await db.rpc("list_members", { p_key: "wrong" });
+  if (KEY) assert(wrong.error?.code === "28000", "locked mode: wrong key is refused");
+  else assert(!wrong.error, "open mode: any key is accepted");
   assert((await db.from("games").select("*")).error?.code === "42501", "tables are not reachable directly");
   const members = must(await rpc("list_members"), "members");
   assert(members.map((m) => m.name).join() === "John,Josh,James,Yeon", "four members");

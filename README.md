@@ -8,7 +8,7 @@
 players (co-op gets bonus affection), then vote. Pick a different voting method each round and see
 how they disagree.
 
-Live at **https://what2play.jpc.io** · no accounts: John shares one link, you tap your name.
+Live at **https://what2play.jpc.io** · no accounts, no passwords: open it and tap your name.
 
 ## What it does
 
@@ -45,9 +45,7 @@ No CDK, no CloudFormation, no IAM JSON. The whole backend is one SQL file and a 
 ```bash
 npm install
 npm run local            # Finch/Docker: local Postgres + data API + `next dev` on :3000
-# set the local access key once (and put ACCESS_KEY=local-dev-key in .env.local for the Steam proxy):
-aws amplifygen3 local db query "insert into private.settings (name, value) values ('access_key', 'local-dev-key')"
-# then open http://localhost:3000/?k=local-dev-key
+# open http://localhost:3000 and pick a name
 npm run quality          # lint, format, typecheck, tests + coverage, build
 ```
 
@@ -60,7 +58,7 @@ stranger through the Data API, including every refusal.
 ```bash
 npm run deploy:preview   # aws amplifygen3 deploy            → preview URL
 npm run deploy:prod      # aws amplifygen3 deploy -e production → what2play.jpc.io
-npm run set-key          # (re)generate the shared key for production and print the invite link
+npm run set-key          # lock production behind a shared-link key (`-- production open` unlocks)
 ```
 
 ## Layout

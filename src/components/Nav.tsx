@@ -19,7 +19,7 @@ export function Nav() {
         <Link href="/" className="font-mono text-lg font-bold tracking-tight">
           <span className="text-accent">what</span>2<span className="text-accent-2">play</span>
         </Link>
-        {key && me && (
+        {key !== null && me && (
           <nav className="flex items-center gap-1 text-sm">
             {links.map((l) => (
               <Link

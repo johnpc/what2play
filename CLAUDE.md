@@ -44,11 +44,11 @@ MutationCache toast; reconcile by polling (`refetchInterval`), there is no realt
 - Schema changes = **new** migration (`aws amplifygen3 local migration create --description "..."`).
   Never edit an applied one. Every new table ships with grants, `enable row level security`, and
   one policy per operation in the same file.
-- **No user accounts** (John's call, Dec-7). Access = shared key in the invite link (`?k=`) kept in
-  localStorage + a member name picked on the device. Tables have NO grants to anon/authenticated;
-  the only API is the `public.*` SECURITY DEFINER functions, each starting with
-  `private.check_key(p_key)`. The key lives in `private.settings` per environment and in the
-  `ACCESS_KEY` secret (Steam proxy). `npm run set-key [env]` sets both and prints the link.
+- **No user accounts, and (since Dec-10) no link key either**: the site is open; you pick a member
+  name on the device. Tables have NO grants to anon/authenticated; the only API is the `public.*`
+  SECURITY DEFINER functions, each starting with `private.check_key(p_key)`, which is a no-op while
+  `private.settings` has no `access_key` row. `npm run set-key [env]` locks it (key in the DB +
+  `ACCESS_KEY` secret for the Steam proxy, invite link `?k=`); `npm run set-key -- <env> open` unlocks.
 - Members are reference data in `public.members` (John, Josh, James, Yeon); add one with a migration.
 - Ballot shape is validated by trigger `private.validate_ballot`; secret ballots are filtered
   inside `round_detail`.
@@ -83,7 +83,7 @@ MutationCache toast; reconcile by polling (`refetchInterval`), there is no realt
 - 2026-12-07 Amplify Gen 3 over Gen 2: John wanted to try it; SQL + RLS fits a tiny trusted group.
 - 2026-12-07 Next.js over Vite SPA: needed server code for the Steam proxy; Next is Gen 3's
   first-class adapter.
-- 2026-12-07 Invite-only accounts → replaced the same night by **no accounts** (shared link + name):
-  John's friends won't create accounts. Honour system; anyone with the link can act as anyone.
+- 2026-12-07 Invite-only accounts → replaced the same night by **no accounts** (shared link + name).
+- 2026-12-10 John: drop the `?k=` too, "only us ever". Site is public; the key gate stays as a switch.
 - 2026-12-07 House rule enforced in the DB: `max_players >= 4`. Co-op is a badge, not a gate.
 - 2026-12-07 Any member may close a round (friends, not a committee).
